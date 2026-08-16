@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenAR — Regulatory Safety Report Reviewer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #F7F7F5;
+            --surface: #FFFFFF;
+            --border: #D8D6CE;
+            --border-light: #EBEAE5;
+            --text-primary: #1F1F1D;
+            --text-secondary: #5C5B54;
+            --text-muted: #8A897F;
+            
+            --status-approved-bg: #E6F4EA;
+            --status-approved-text: #0F6E56;
+            --status-flagged-bg: #FCE8E6;
+            --status-flagged-text: #993C1D;
+            --status-pending-bg: #FEF7E0;
+            --status-pending-text: #854F0B;
+            --status-serious: #A32D2D;
+            --status-nonserious: #5F5E5A;
+            --accent: #185FA5;
+            --accent-hover: #134B82;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-mono: 'JetBrains Mono', "SF Mono", Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg);
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            background-color: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-badge {
+            background: var(--text-primary);
+            color: var(--surface);
+            font-weight: 600;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            padding: 3px 7px;
+            border-radius: 4px;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn {
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: #F0EFEA;
+            border-color: #C5C3BB;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #FFFFFF;
+            border-color: var(--accent);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-approve {
+            background: var(--status-approved-bg);
+            color: var(--status-approved-text);
+            border-color: #C4E2D3;
+        }
+
+        .btn-approve:hover {
+            background: #D2ECDE;
+        }
+
+        .btn-flag {
+            background: var(--status-flagged-bg);
+            color: var(--status-flagged-text);
+            border-color: #F7C6C2;
+        }
+
+        .btn-flag:hover {
+            background: #F5B5B0;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 24px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* Sidebar Panels */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-header h2 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 18px;
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: var(--accent);
+        }
+
+        /* Section navigation list */
+        .section-nav-item {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-light);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.1s;
+        }
+
+        .section-nav-item:last-child {
+            border-bottom: none;
+        }
+
+        .section-nav-item:hover {
+            background: #FAF9F6;
+        }
+
+        .section-nav-item.active {
+            background: #F0F4F9;
+            border-left: 3px solid var(--accent);
+        }
+
+        .nav-title {
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 12px;
+            display: inline-block;
+            text-transform: capitalize;
+        }
+
+        .badge-approved {
+            background: var(--status-approved-bg);
+            color: var(--status-approved-text);
+        }
+
+        .badge-flagged {
+            background: var(--status-flagged-bg);
+            color: var(--status-flagged-text);
+        }
+
+        .badge-pending {
+            background: var(--status-pending-bg);
+            color: var(--status-pending-text);
+        }
+
+        .badge-passed {
+            background: var(--status-approved-bg);
+            color: var(--status-approved-text);
+        }
+
+        .badge-failed {
+            background: var(--status-flagged-bg);
+            color: var(--status-flagged-text);
+        }
+
+        /* Main Section Review Surface */
+        .section-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .section-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .section-prose {
+            background: #FAFAFA;
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #242422;
+            white-space: pre-wrap;
+            font-family: var(--font-sans);
+            margin-bottom: 20px;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+
+        .evidence-accordion {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .evidence-header {
+            padding: 10px 14px;
+            background: #F7F7F5;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .evidence-body {
+            padding: 12px 14px;
+            background: #FFFFFF;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: #333;
+            max-height: 240px;
+            overflow-y: auto;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .review-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #F7F7F5;
+            padding: 14px 18px;
+            border-radius: 6px;
+            border: 1px solid var(--border-light);
+        }
+
+        .review-note-input {
+            width: 320px;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background: var(--border-light);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--status-approved-text);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span class="brand-badge">PADER v0.1</span>
+        <span class="brand-title">GenAR Safety Report Reviewer</span>
+    </div>
+    <div class="header-actions">
+        <button id="btnDownload" class="btn" onclick="downloadReport()" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Markdown Report
+        </button>
+        <a href="/docs" target="_blank" class="btn">API Docs (Swagger)</a>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Sidebar -->
+    <aside>
+        <!-- Run Manager Card -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Trigger Report Run</h2>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">Report Type</label>
+                    <select id="reportType" class="form-select">
+                        <option value="pader">PADER (Periodic Adverse Drug Experience)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Dataset Path</label>
+                    <input type="text" id="dataPath" class="form-input" value="data/Bisoprolol_icsr_sample_1068rows.csv">
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer;">
+                        <input type="checkbox" id="autoApprove">
+                        Auto-approve all sections
+                    </label>
+                </div>
+                <button id="btnStartRun" class="btn btn-primary" style="width: 100%;" onclick="startRun()">
+                    Generate New Report
+                </button>
+            </div>
+        </div>
+
+        <!-- Active Run Summary -->
+        <div class="card" id="runSummaryCard" style="display: none;">
+            <div class="card-header">
+                <h2>Current Run State</h2>
+                <span id="runStatusBadge" class="badge badge-pending">Running</span>
+            </div>
+            <div class="card-body">
+                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">
+                    Run ID: <strong id="lblRunId" style="font-family: var(--font-mono); color: var(--text-primary);">-</strong>
+                </div>
+                <div style="font-size: 12px; color: var(--text-secondary);">
+                    Progress: <span id="lblProgress">0/8</span> Approved
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progressFill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+            <div id="sectionNavList"></div>
+        </div>
+    </aside>
+
+    <!-- Main Content Review Surface -->
+    <main>
+        <div class="card" id="reviewCard">
+            <div class="card-body" id="reviewContent">
+                <div class="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#A8A7A1" stroke-width="1.5" style="margin-bottom: 12px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    <p style="font-size: 15px; font-weight: 500; color: var(--text-primary);">No active report run loaded</p>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Click <strong>Generate New Report</strong> on the left or select an existing section to begin review.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    let currentRunId = null;
+    let currentSectionKey = null;
+    let pollTimer = null;
+
+    async function startRun() {
+        const reportType = document.getElementById('reportType').value;
+        const dataPath = document.getElementById('dataPath').value;
+        const autoApprove = document.getElementById('autoApprove').checked;
+        const btn = document.getElementById('btnStartRun');
+
+        btn.disabled = true;
+        btn.innerText = 'Starting Pipeline...';
+
+        try {
+            const res = await fetch('/reports', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    report_type: reportType,
+                    data_path: dataPath,
+                    auto_approve: autoApprove
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                alert('Error starting run: ' + (err.detail || res.statusText));
+                return;
+            }
+
+            const data = await res.json();
+            currentRunId = data.run_id;
+            document.getElementById('lblRunId').innerText = currentRunId.substring(0, 8);
+            document.getElementById('runSummaryCard').style.display = 'block';
+            
+            startPolling();
+        } catch (e) {
+            alert('Failed to connect to API: ' + e);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'Generate New Report';
+        }
+    }
+
+    function startPolling() {
+        if (pollTimer) clearInterval(pollTimer);
+        pollStatus();
+        pollTimer = setInterval(pollStatus, 2500);
+    }
+
+    async function pollStatus() {
+        if (!currentRunId) return;
+
+        try {
+            const res = await fetch(`/reports/${currentRunId}/status`);
+            if (!res.ok) return;
+            const data = await res.json();
+
+            // Update Header Status
+            const badge = document.getElementById('runStatusBadge');
+            badge.innerText = data.status;
+            badge.className = 'badge ' + (data.status === 'complete' ? 'badge-approved' : 'badge-pending');
+
+            // Update Progress
+            const approvedCount = data.sections.filter(s => s.review_status === 'approved' || s.review_status === 'auto_approved').length;
+            const totalCount = data.sections.length;
+            document.getElementById('lblProgress').innerText = `${approvedCount}/${totalCount}`;
+            document.getElementById('progressFill').style.width = `${(approvedCount / (totalCount || 1)) * 100}%`;
+
+            if (data.status === 'complete') {
+                document.getElementById('btnDownload').disabled = false;
+            }
+
+            // Render Nav items
+            renderNav(data.sections);
+
+            // If a section is selected, refresh it
+            if (currentSectionKey) {
+                loadSection(currentSectionKey, false);
+            } else if (data.sections.length > 0) {
+                loadSection(data.sections[0].section_key, true);
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function renderNav(sections) {
+        const list = document.getElementById('sectionNavList');
+        list.innerHTML = '';
+
+        sections.forEach(sec => {
+            const item = document.createElement('div');
+            item.className = 'section-nav-item ' + (sec.section_key === currentSectionKey ? 'active' : '');
+            item.onclick = () => loadSection(sec.section_key, true);
+
+            const label = sec.section_key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            const badgeClass = sec.review_status === 'approved' || sec.review_status === 'auto_approved' 
+                ? 'badge-approved' 
+                : (sec.review_status === 'flagged' ? 'badge-flagged' : 'badge-pending');
+
+            item.innerHTML = `
+                <span class="nav-title">${label}</span>
+                <span class="badge ${badgeClass}">${sec.review_status || 'pending'}</span>
+            `;
+            list.appendChild(item);
+        });
+    }
+
+    async function loadSection(key, forceActive) {
+        currentSectionKey = key;
+        if (!currentRunId) return;
+
+        try {
+            const res = await fetch(`/reports/${currentRunId}/sections/${key}`);
+            if (!res.ok) return;
+            const data = await res.json();
+
+            const title = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            const container = document.getElementById('reviewContent');
+
+            const groundingClass = data.grounding_status === 'passed' ? 'badge-passed' : 'badge-failed';
+            const groundingBadge = `<span class="badge ${groundingClass}">Grounding: ${data.grounding_status}</span>`;
+
+            container.innerHTML = `
+                <div class="section-header">
+                    <div>
+                        <h1 class="section-title">${title}</h1>
+                        <div class="section-meta">
+                            ${groundingBadge}
+                            <span>Review: <strong>${data.review_status}</strong></span>
+                            <span>Attempt: #${data.generation_attempt}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-prose">${escapeHtml(data.generated_text || '(Generating section text...)')}</div>
+
+                <div class="evidence-accordion">
+                    <div class="evidence-header" onclick="toggleEvidence()">
+                        <span>Scoped Deterministic Evidence (${Object.keys(data.evidence_used || {}).length} metrics)</span>
+                        <span id="evidenceToggleIcon">▼</span>
+                    </div>
+                    <pre class="evidence-body" id="evidenceBody">${escapeHtml(JSON.stringify(data.evidence_used, null, 2))}</pre>
+                </div>
+
+                <div class="review-toolbar">
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-approve" onclick="submitReview('approve')">✓ Approve Section</button>
+                        <button class="btn btn-flag" onclick="submitReview('flag')">⚑ Flag for Revision</button>
+                    </div>
+                    <input type="text" id="reviewerNote" class="review-note-input" placeholder="Add reviewer note (required if flagging)..." value="${escapeHtml(data.reviewer_note || '')}">
+                </div>
+            `;
+
+            // Update nav item highlighting
+            const navItems = document.querySelectorAll('.section-nav-item');
+            navItems.forEach(el => {
+                if (el.querySelector('.nav-title').innerText.toLowerCase() === title.toLowerCase()) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function submitReview(decision) {
+        if (!currentRunId || !currentSectionKey) return;
+        const note = document.getElementById('reviewerNote').value;
+
+        if (decision === 'flag' && !note.trim()) {
+            alert('A reviewer note is required when flagging a section.');
+            return;
+        }
+
+        try {
+            const res = await fetch(`/reports/${currentRunId}/sections/${currentSectionKey}/review`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    decision: decision,
+                    note: note
+                })
+            });
+
+            if (res.ok) {
+                pollStatus();
+            } else {
+                const err = await res.json();
+                alert('Review failed: ' + (err.detail || res.statusText));
+            }
+        } catch (e) {
+            alert('Error submitting review: ' + e);
+        }
+    }
+
+    function toggleEvidence() {
+        const body = document.getElementById('evidenceBody');
+        const icon = document.getElementById('evidenceToggleIcon');
+        if (body.style.display === 'none') {
+            body.style.display = 'block';
+            icon.innerText = '▼';
+        } else {
+            body.style.display = 'none';
+            icon.innerText = '▶';
+        }
+    }
+
+    function downloadReport() {
+        if (!currentRunId) return;
+        window.open(`/reports/${currentRunId}/download`, '_blank');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+</script>
+
+</body>
+</html>

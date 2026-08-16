@@ -1,0 +1,81 @@
+# PADER — Periodic Adverse Drug Experience Report
+# Configuration for GenAR Safety Report Generator
+#
+# Each section declares:
+#   key        : stable identifier used throughout the codebase
+#   analyses   : list of analysis_key values from registry.py that this section needs
+#   prompt     : path to the section-specific prompt template
+#   description: human-readable label (used in report headings and review UI)
+#
+# To add PSUR/PBRER: create report_types/psur.yaml with a different section list
+# pointing at existing (or new) analysis keys. No Python code changes required.
+
+report_type: pader
+version: "1.0"
+
+sections:
+  - key: reporting_period
+    description: "Reporting Period"
+    analyses:
+      - reporting_window
+    prompt: prompts/sections/reporting_period.md
+
+  - key: narrative_summary
+    description: "Narrative Summary and Analysis"
+    analyses:
+      - total_cases
+      - seriousness_split
+      - top_reactions
+      - top_serious_reactions
+      - outcome_breakdown
+    prompt: prompts/sections/narrative_summary.md
+
+  - key: case_summary
+    description: "Summary Analysis of Cases"
+    analyses:
+      - seriousness_split
+      - age_group_breakdown
+      - sex_breakdown
+      - country_breakdown
+      - outcome_breakdown
+    prompt: prompts/sections/case_summary.md
+
+  - key: reaction_analysis
+    description: "Reaction / Adverse Event Analysis"
+    analyses:
+      - top_reactions
+      - top_serious_reactions
+      - reactions_by_age
+      - reactions_by_sex
+      - reaction_trend
+    prompt: prompts/sections/reaction_analysis.md
+
+  - key: serious_cases_alerts
+    description: "Serious Cases and 15-Day Expedited Reports"
+    analyses:
+      - alert_cases
+      - alert_seriousness
+      - alert_outcomes
+      - seriousness_split
+    prompt: prompts/sections/serious_cases_alerts.md
+
+  - key: trends
+    description: "Trends and Important Observations"
+    analyses:
+      - case_volume_trend
+      - reaction_trend
+      - seriousness_split
+    prompt: prompts/sections/trends.md
+
+  - key: history_of_actions
+    description: "History of Actions Taken for Safety Reasons"
+    analyses:
+      - history_of_actions
+    prompt: prompts/sections/history_of_actions.md
+
+  - key: case_index
+    description: "Case Index / Listing"
+    analyses:
+      - case_listing
+      - seriousness_split
+    prompt: prompts/sections/case_index.md
